@@ -1,1 +1,70 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Simple Notes App</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; }
+  h1 { color: #333; }
+  #noteInput { padding: 8px; width: 70%; }
+  button { padding: 8px 14px; cursor: pointer; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid #ddd; }
+  .delete-btn { color: red; background: none; border: none; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<h1>📝 My Notes</h1>
+
+<input type="text" id="noteInput" placeholder="Write a note...">
+<button onclick="saveNote()">Save</button>
+
+<ul id="notesList"></ul>
+
+<script>
+  const API_URL = 'http://localhost:3000/api/notes';
+
+  // RETRIEVE notes from the backend and display them
+  async function loadNotes() {
+    const response = await fetch(API_URL);       // ask backend: "give me the notes"
+    const notes = await response.json();          // read the answer
+
+    const list = document.getElementById('notesList');
+    list.innerHTML = '';
+    notes.forEach(note => {
+      const li = document.createElement('li');
+      li.innerHTML = `${note.text} <button class="delete-btn" onclick="deleteNote(${note.id})">✕</button>`;
+      list.appendChild(li);
+    });
+  }
+
+  // SAVE a new note to the backend
+  async function saveNote() {
+    const input = document.getElementById('noteInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    await fetch(API_URL, {
+      method: 'POST',                              // "please save this"
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+
+    input.value = '';
+    loadNotes(); // refresh the list after saving
+  }
+
+  // DELETE a note
+  async function deleteNote(id) {
+    await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+    loadNotes();
+  }
+
+  // Load notes as soon as the page opens
+  loadNotes();
+</script>
+
+</body>
+</html>
